@@ -1,0 +1,5 @@
+.env
+.env.*
+!.env.example
+.lighthouse-labels.yaml
+*.zip

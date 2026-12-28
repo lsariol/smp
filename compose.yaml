@@ -1,0 +1,79 @@
+name: smp
+x-lighthouse:
+  deploy: releases
+  tier: app
+
+services:
+  minecraft:
+    image: itzg/minecraft-server:2026.12.1-java17
+    container_name: smp
+    restart: unless-stopped
+    stop_grace_period: 2m
+    environment:
+      EULA: "TRUE"
+      MODPACK_PLATFORM: AUTO_CURSEFORGE
+      CF_PAGE_URL: https://www.curseforge.com/minecraft/modpacks/prominence-2-hasturian-era/files/10527489
+      VERSION: "1.20.1"
+      MEMORY: "8G"
+      TZ: America/Detroit
+      MOTD: Mobasity SMP - Prominence II
+      ONLINE_MODE: "TRUE"
+      ENABLE_WHITELIST: "TRUE"
+      ENFORCE_WHITELIST: "TRUE"
+      ENABLE_RCON: "TRUE"
+      RCON_PASSWORD: ${SMP_RCON_PASSWORD}
+      MAX_PLAYERS: "10"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      UID: "1000"
+      GID: "1000"
+    volumes:
+      - /srv/server/storage/smp/worlds/prominence-ii:/data
+    healthcheck:
+      test: ["CMD", "mc-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5m
+    networks:
+      game:
+        ipv4_address: 172.30.90.10
+    labels:
+      com.mobasity.minecraft-address: smp.mobasity.com
+
+  playit:
+    image: ghcr.io/playit-cloud/playit-agent:2.1.1
+    container_name: smp-tunnel
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${SMP_PLAYIT_SECRET_KEY}
+    networks: [game]
+
+  backup:
+    image: itzg/mc-backup:2026.8.1
+    container_name: smp-backup
+    restart: unless-stopped
+    depends_on:
+      minecraft:
+        condition: service_healthy
+        restart: true
+    environment:
+      RCON_HOST: minecraft
+      RCON_PORT: "25575"
+      RCON_PASSWORD: ${SMP_RCON_PASSWORD}
+      BACKUP_METHOD: rsync
+      BACKUP_INTERVAL: 1h
+      INITIAL_DELAY: 2m
+      PRUNE_BACKUPS_DAYS: "14"
+      TZ: America/Detroit
+    volumes:
+      - /srv/server/storage/smp/worlds/prominence-ii:/data:ro
+      - /srv/server/storage/smp/backups/prominence-ii:/backups
+    networks: [game]
+
+networks:
+  game:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
