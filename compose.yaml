@@ -18,6 +18,7 @@ services:
       TZ: America/Detroit
       MOTD: Mobasity SMP - Prominence II
       ONLINE_MODE: "TRUE"
+      ALLOW_FLIGHT: "TRUE"
       ENABLE_WHITELIST: "TRUE"
       ENFORCE_WHITELIST: "TRUE"
       ENABLE_RCON: "TRUE"
